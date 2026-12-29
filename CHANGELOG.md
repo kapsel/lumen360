@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-29
 
 ### Added
 - Downloadable desktop builds for macOS (Apple silicon), Windows and Linux, built with
@@ -27,4 +27,5 @@ First public release.
 - 3D viewer for any E57 file (multiple scans with poses, colour / intensity / height, walk mode),
   each window in its own process.
 
+[0.2.0]: https://github.com/kapsel/lumen360/releases/tag/v0.2.0
 [0.1.0]: https://github.com/kapsel/lumen360/releases/tag/v0.1.0
