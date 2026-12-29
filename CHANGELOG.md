@@ -7,7 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
-- Downloadable desktop builds for macOS (arm64, x86_64), Windows and Linux, built with
+- Downloadable desktop builds for macOS (Apple silicon), Windows and Linux, built with
   PyInstaller by the `Release` workflow and published on GitHub releases.
 - `lumen360 --self-test` (checks UI, converter, export process and viewer) and `--version`.
 

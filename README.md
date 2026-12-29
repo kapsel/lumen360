@@ -30,7 +30,7 @@ are very welcome. See [docs/STATUS.md](docs/STATUS.md).
 
 ## Download
 
-Ready-to-run builds for macOS (Apple silicon and Intel), Windows and Linux are on the
+Ready-to-run builds for macOS (Apple silicon), Windows and Linux are on the
 [releases page](https://github.com/kapsel/lumen360/releases); no Python needed. They are not
 signed by Apple or Microsoft yet, so the first start shows a warning; the release notes say how
 to get past it.
