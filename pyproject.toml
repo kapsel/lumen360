@@ -1,0 +1,59 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lumen360"
+version = "0.1.0"
+description = "Desktop app for the BLK360 G1 laser scanner: browse, preview, download and export scans as E57"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Kasper Bræmer-Jensen" }]
+requires-python = ">=3.12"
+keywords = ["blk360", "lidar", "laser-scanner", "e57", "point-cloud", "panorama", "pyside6"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: X11 Applications :: Qt",
+    "Environment :: MacOS X",
+    "Environment :: Win32 (MS Windows)",
+    "Intended Audience :: End Users/Desktop",
+    "Intended Audience :: Science/Research",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: GIS",
+    "Topic :: Scientific/Engineering :: Visualization",
+]
+dependencies = [
+    "blk360tool[jpeg] @ git+https://github.com/kapsel/blk360tool@v0.2.0",
+    "PySide6>=6.7",
+    "platformdirs>=4",
+    "pillow>=10",
+    "numpy",
+]
+
+[project.optional-dependencies]
+viewer = ["pyqtgraph>=0.13", "PyOpenGL>=3.1", "pye57>=0.4"]
+
+[project.urls]
+Homepage = "https://github.com/kapsel/lumen360"
+Issues = "https://github.com/kapsel/lumen360/issues"
+Changelog = "https://github.com/kapsel/lumen360/blob/main/CHANGELOG.md"
+
+[project.gui-scripts]
+lumen360 = "lumen360.__main__:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "pyftpdlib>=2", "pye57>=0.4"]
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lumen360"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

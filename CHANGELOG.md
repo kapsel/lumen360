@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - 2026-12-29
+
+First public release.
+
+### Added
+- Finds the BLK360 G1 on its Ethernet (`192.168.20.90`) or Wi-Fi (`192.168.10.90`) address, or a
+  fixed one, and lists its scans over anonymous FTP. SD-card copies and folders work without a
+  scanner.
+- Scan overview with panorama thumbnails; detail pane with a pannable, levelled panorama rendered
+  from one photo per camera position, without downloading the point data.
+- Resumable downloads with progress and cancel, in a task queue.
+- E57 export in a separate process: photo colours (blended or best photo, optional colour-cast
+  correction), an optional thermal-coloured copy, maximum range.
+- 3D viewer for any E57 file (multiple scans with poses, colour / intensity / height, walk mode),
+  each window in its own process.
+
+[0.1.0]: https://github.com/kapsel/lumen360/releases/tag/v0.1.0
