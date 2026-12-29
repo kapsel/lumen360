@@ -24,6 +24,15 @@ To work on the converter at the same time, install a local checkout of
 [blk360tool](https://github.com/kapsel/blk360tool) over the pinned one:
 `uv pip install -e ../blk360tool`.
 
+## Desktop builds and releases
+
+`uv run --all-extras --group build pyinstaller --noconfirm packaging/lumen360.spec` builds the
+app into `dist/` for the system you are on; `dist/…/Lumen360 --self-test` checks it. The
+`Release` workflow does this on macOS, Windows and Linux. Running it by hand keeps the builds as
+workflow artifacts; to publish a release, set the version in `pyproject.toml` and
+`src/lumen360/__init__.py`, move the changelog entries under it, commit, and push a tag
+`vX.Y.Z` matching it.
+
 ## Ground rules
 
 - **Clean room.** Lumen360 and blk360tool are written without any Leica SDK, firmware or vendor

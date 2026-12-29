@@ -28,7 +28,14 @@ are very welcome. See [docs/STATUS.md](docs/STATUS.md).
 - **Folders and SD cards**: everything except downloading also works on a copy of the scanner's
   files, without a scanner.
 
-## Install and run
+## Download
+
+Ready-to-run builds for macOS (Apple silicon and Intel), Windows and Linux are on the
+[releases page](https://github.com/kapsel/lumen360/releases); no Python needed. They are not
+signed by Apple or Microsoft yet, so the first start shows a warning; the release notes say how
+to get past it.
+
+## Run from source
 
 Lumen360 runs on macOS, Windows and Linux with Python 3.12 (newer versions are untested). With
 [uv](https://docs.astral.sh/uv/):
@@ -50,6 +57,7 @@ lumen360
 Connect the computer to the scanner's Wi-Fi network, or plug it in by Ethernet, and press
 **Connect**. Downloaded scans and exports are kept under `~/Lumen360` (changeable in Settings).
 The viewer can also be started alone: `python -m lumen360.ui.viewer [file.e57]`.
+`lumen360 --self-test` checks that an installation has everything it needs.
 
 On macOS, a Python started from a terminal can be refused access to the local network; Lumen360
 then falls back to `curl` for the file transfers.
@@ -67,6 +75,7 @@ scan, colours it from the photos and thermal frames, and writes E57 files.
 | `src/lumen360/core/` | headless logic: discovery, FTP transfers, scan index, previews, export, jobs. Never imports Qt. |
 | `src/lumen360/ui/` | PySide6 user interface and the 3D viewer |
 | `tests/` | tests, with a simulated scanner (an FTP server) |
+| `packaging/` | PyInstaller spec and release notes for the desktop builds |
 | `docs/` | [design](docs/DESIGN.md) and [status](docs/STATUS.md) |
 
 ## Development

@@ -48,6 +48,7 @@ lumen360 = "lumen360.__main__:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "pyftpdlib>=2", "pye57>=0.4"]
+build = ["pyinstaller>=6.10"]
 
 [tool.hatch.metadata]
 allow-direct-references = true

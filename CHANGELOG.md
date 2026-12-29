@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Downloadable desktop builds for macOS (arm64, x86_64), Windows and Linux, built with
+  PyInstaller by the `Release` workflow and published on GitHub releases.
+- `lumen360 --self-test` (checks UI, converter, export process and viewer) and `--version`.
+
 ## [0.1.0] - 2026-12-29
 
 First public release.
