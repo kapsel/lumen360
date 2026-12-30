@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.2] - 2026-12-30
+
+### Fixed
+- Photos stitched into panorama previews and colour-corrected E57 exports line up with each
+  other: the photo cameras' stored field of view was about 5% too wide, which placed
+  neighbouring photos 1-2.5 degrees apart and doubled edges and people (blk360tool 0.2.2).
+
+### Known issues
+- Blown-out highlights such as lamps and windows can still come out magenta or green.
+
 ## [0.2.1] - 2026-12-30
 
 ### Fixed
@@ -40,6 +50,7 @@ First public release.
 - 3D viewer for any E57 file (multiple scans with poses, colour / intensity / height, walk mode),
   each window in its own process.
 
+[0.2.2]: https://github.com/kapsel/lumen360/releases/tag/v0.2.2
 [0.2.1]: https://github.com/kapsel/lumen360/releases/tag/v0.2.1
 [0.2.0]: https://github.com/kapsel/lumen360/releases/tag/v0.2.0
 [0.1.0]: https://github.com/kapsel/lumen360/releases/tag/v0.1.0
