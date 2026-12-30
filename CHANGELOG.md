@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.3] - 2026-12-30
+
+### Fixed
+- Lamps and windows no longer come out magenta, green or cyan in previews and colour-corrected
+  E57 exports; they keep their colour or turn clean white, and very bright areas fade smoothly
+  instead of being cut off (blk360tool 0.2.3).
+- Colour seams between neighbouring photos are much less visible: the cameras' colour shading
+  towards the photo edges is now corrected.
+- The automatic colour-cast correction balances the scene's white surfaces instead of the
+  average colour, so rooms no longer turn green, pink or cyan from one dominant colour.
+
+### Changed
+- Previews and exports use every exposure the scanner took (HDR) instead of only the middle
+  one, so detail in bright areas is kept.  A preview now downloads all photos of a scan
+  (three times as many for HDR scans); scans with a single exposure work as before.
+  Previews made by earlier versions are rendered again.
+
+### Known issues
+- Scenes whose brightest surfaces are strongly coloured (cream or pink tiles) can still get a
+  slight colour cast.
+
 ## [0.2.2] - 2026-12-30
 
 ### Fixed
@@ -50,6 +71,7 @@ First public release.
 - 3D viewer for any E57 file (multiple scans with poses, colour / intensity / height, walk mode),
   each window in its own process.
 
+[0.2.3]: https://github.com/kapsel/lumen360/releases/tag/v0.2.3
 [0.2.2]: https://github.com/kapsel/lumen360/releases/tag/v0.2.2
 [0.2.1]: https://github.com/kapsel/lumen360/releases/tag/v0.2.1
 [0.2.0]: https://github.com/kapsel/lumen360/releases/tag/v0.2.0

@@ -24,13 +24,11 @@ def test_sphere_directions():
     assert points[2 * 8, 1] < 0 < points[2 * 8, 0]
 
 
-def test_one_photo_per_position(raw_dir):
+def test_preview_uses_every_exposure(raw_dir):
     library = Library(raw_dir)
     hdr, single = library.scan(1), library.scan(14)
-    chosen = preview.choose_photos(hdr)
-    assert len(chosen) == 28 and len(preview.choose_photos(single)) == 28
-    exposures = sorted({e.exposure for e in hdr.photos})
-    assert {e.exposure for e in chosen} == {exposures[1]}      # the middle bracket
+    assert len(preview.choose_photos(hdr)) == 84               # 28 positions x 3 exposures
+    assert len(preview.choose_photos(single)) == 28
 
 
 def test_preview_from_only_the_needed_files(raw_dir, tmp_path):

@@ -1,6 +1,7 @@
 """Panorama previews from a sequence's photos, without downloading or decoding the scan.
 
-One photo per camera position is enough (the middle exposure of an HDR bracket).  The photos are
+Every exposure of each camera position is used: blk360tool merges an HDR bracket, so lamps and
+windows keep their colour where the middle exposure is blown out.  The photos are
 projected with the scanner's own camera calibration onto a sphere around the scanner, using
 blk360tool's photo projection with the sphere standing in for the scan.  Nearby objects show
 parallax seams, because their real distance is not known here.
@@ -20,6 +21,7 @@ from .library import IMU, Entry, Library, Scan, entry_proto, sequence_proto
 SPHERE_RADIUS = 10.0        # metres; far enough that the cameras' offsets hardly matter
 WIDTH = 2048
 THUMB_WIDTH = 512
+RENDER_VERSION = 2          # bump when previews should be rendered again (part of the file name)
 
 
 class NoPreview(RuntimeError):
@@ -37,18 +39,14 @@ class PreviewPaths:
 
 
 def paths(cache: str | Path, scan: Scan) -> PreviewPaths:
-    stem = f"{scan.serial or 'scanner'}_seq{scan.sequence:04d}"
+    stem = f"{scan.serial or 'scanner'}_seq{scan.sequence:04d}_v{RENDER_VERSION}"
     cache = Path(cache)
     return PreviewPaths(cache / f"{stem}.jpg", cache / f"{stem}_thumb.jpg")
 
 
 def choose_photos(scan: Scan) -> list[Entry]:
-    """One photo per camera position: the middle exposure of each bracket."""
-    groups: dict[tuple[int, float], list[Entry]] = {}
-    for photo in scan.photos:
-        groups.setdefault((photo.camera, round(photo.azimuth, 4)), []).append(photo)
-    return sorted((sorted(g, key=lambda e: e.exposure)[len(g) // 2] for g in groups.values()),
-                  key=lambda e: e.number)
+    """The photos a preview uses: all of them, every exposure of each bracket."""
+    return sorted(scan.photos, key=lambda e: e.number)
 
 
 def needed_files(scan: Scan) -> list[str]:
@@ -107,7 +105,7 @@ def render(library: Library, scan: Scan, width: int = WIDTH, level: bool = True,
         points = sphere(width, _level_matrix(staging, scan.sequence) if level else None)
         try:
             rgb, covered = seq.paint_points(str(staging), scan.sequence, points,
-                                            blend=True, auto_neutral=True)
+                                            blend=True, auto_neutral=True, hdr=True)
         except seq.SequenceError as err:
             raise NoPreview(str(err)) from err
         except Exception as err:                         # a damaged photo or calibration

@@ -45,7 +45,7 @@ def export_scan(root: str | Path, sequence: int, out_dir: str | Path, options: E
     try:
         capture = seq.convert_sequence(
             root, sequence, colour=options.colour, thermal=True in targets,
-            blend=options.blend, auto_neutral=options.colour_correct,
+            blend=options.blend, auto_neutral=options.colour_correct, hdr=True,
             range_min=options.range_min, range_max=options.range_max, log=log)
     except seq.SequenceError as err:
         raise ExportError(str(err)) from None

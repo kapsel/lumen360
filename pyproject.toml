@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "lumen360"
-version = "0.2.2"
+version = "0.2.3"
 description = "Desktop app for the BLK360 G1 laser scanner: browse, preview, download and export scans as E57"
 readme = "README.md"
 license = "MIT"
@@ -28,7 +28,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Visualization",
 ]
 dependencies = [
-    "blk360tool[jpeg] @ git+https://github.com/kapsel/blk360tool@v0.2.2",
+    "blk360tool[jpeg] @ git+https://github.com/kapsel/blk360tool@v0.2.3",
     "PySide6>=6.7",
     "platformdirs>=4",
     "pillow>=10",
