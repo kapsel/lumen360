@@ -13,8 +13,8 @@ wheels = [
 
 [[package]]
 name = "blk360tool"
-version = "0.2.3"
-source = { git = "https://github.com/kapsel/blk360tool?rev=v0.2.3#1c732ca6c0296484c184980f4d9bb37093b06f0e" }
+version = "0.3.0"
+source = { git = "https://github.com/kapsel/blk360tool?rev=v0.3.0#1d79930a4913550dd09ce9e9ff8c4457823c0b95" }
 dependencies = [
     { name = "numpy" },
 ]
@@ -107,7 +107,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "blk360tool", extras = ["jpeg"], git = "https://github.com/kapsel/blk360tool?rev=v0.2.3" },
+    { name = "blk360tool", extras = ["jpeg"], git = "https://github.com/kapsel/blk360tool?rev=v0.3.0" },
     { name = "numpy" },
     { name = "pillow", specifier = ">=10" },
     { name = "platformdirs", specifier = ">=4" },

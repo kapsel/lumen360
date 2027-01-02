@@ -4,6 +4,26 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Scans of some scanners were exported cone-shaped, with distances several centimetres wrong.
+  Every scan is now converted with the calibration stored in its own files (blk360tool 0.3.0).
+- Photo and thermal colours land where they belong; they were about 4 cm off at 2 m.
+- Scan names show the real date of the scan; it was ten years early.
+- Interrupted scans can be exported, and a damaged photo no longer stops the colouring.
+
+### Changed
+- Exports have less noise on surfaces: each distance is averaged with similar neighbours, keeping
+  edges.  An export takes 15 to 20 seconds longer.
+- Colours are closer to the reference exports: brightness is set per scan, shadows are no longer
+  too dark, and scenes without white or grey surfaces, such as gardens, no longer turn pink.
+- Thermal colours use the temperature range of each scan.
+- Previews made by earlier versions are rendered again.
+
+### Added
+- The export log warns when a scanner no longer matches its own calibration.
+
 ## [0.2.3] - 2026-12-30
 
 ### Fixed

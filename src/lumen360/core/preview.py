@@ -21,7 +21,7 @@ from .library import IMU, Entry, Library, Scan, entry_proto, sequence_proto
 SPHERE_RADIUS = 10.0        # metres; far enough that the cameras' offsets hardly matter
 WIDTH = 2048
 THUMB_WIDTH = 512
-RENDER_VERSION = 2          # bump when previews should be rendered again (part of the file name)
+RENDER_VERSION = 3          # bump when previews should be rendered again (part of the file name)
 
 
 class NoPreview(RuntimeError):

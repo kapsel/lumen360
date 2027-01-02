@@ -28,7 +28,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Visualization",
 ]
 dependencies = [
-    "blk360tool[jpeg] @ git+https://github.com/kapsel/blk360tool@v0.2.3",
+    "blk360tool[jpeg] @ git+https://github.com/kapsel/blk360tool@v0.3.0",
     "PySide6>=6.7",
     "platformdirs>=4",
     "pillow>=10",
