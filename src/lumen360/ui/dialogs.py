@@ -59,6 +59,14 @@ class ExportDialog(QDialog):
         self.correct.setChecked(options.colour_correct)
         self.thermal = QCheckBox("Also write a thermal-coloured copy")
         self.thermal.setChecked(options.thermal)
+        self.alignment = QCheckBox("Correct scanner misalignment (only if the scan shows it)")
+        self.alignment.setChecked(options.fix_alignment)
+        self.alignment.setToolTip(
+            "When a scanner's mirror has shifted since it was calibrated, points end up in\n"
+            "slightly wrong directions, often by several centimetres.  This measures the shift\n"
+            "from the scan itself, checks it against the photos and removes it.  Scans without\n"
+            "the error stay as they are.  A corrected scan no longer lines up with exports from\n"
+            "software that leaves the error in.")
         self.overwrite = QCheckBox("Overwrite existing files")
         self.overwrite.setChecked(options.overwrite)
         self.range_max = QDoubleSpinBox()
@@ -81,7 +89,8 @@ class ExportDialog(QDialog):
         form.addRow("Maximum range", self.range_max)
         form.addRow("Save in", self.folder)
         layout = QVBoxLayout(self)
-        for widget in (intro, self.colour, self.blend, self.correct, self.thermal):
+        for widget in (intro, self.colour, self.blend, self.correct, self.thermal,
+                       self.alignment):
             layout.addWidget(widget)
         layout.addLayout(form)
         layout.addWidget(self.overwrite)
@@ -90,6 +99,7 @@ class ExportDialog(QDialog):
     def options(self) -> ExportOptions:
         return replace(self._base, colour=self.colour.isChecked(), blend=self.blend.isChecked(),
                        colour_correct=self.correct.isChecked(), thermal=self.thermal.isChecked(),
+                       fix_alignment=self.alignment.isChecked(),
                        overwrite=self.overwrite.isChecked(),
                        range_max=None if self.range_max.value() == 45.0 else self.range_max.value())
 

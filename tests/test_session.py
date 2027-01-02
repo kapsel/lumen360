@@ -127,6 +127,41 @@ def test_folder_source(raw_dir, tmp_path):
     session.close()
 
 
+def test_export_keeps_the_converters_warnings(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from lumen360.core import session as S
+
+    class Process:
+        finished = True
+
+        def __init__(self, *args):
+            self.messages = [("log", "decoding"), ("log", "warning: halves differ"),
+                             ("log", "writing"), ("done", ["a.e57"])]
+
+        def start(self):
+            return self
+
+        def poll(self, timeout):
+            return self.messages.pop(0)
+
+    monkeypatch.setattr(S, "ExportProcess", Process)
+    session = Session(Settings(home=str(tmp_path)))
+    asked = []
+    monkeypatch.setattr(session.library, "missing",
+                        lambda scan, photos, remote: asked.append(photos) or [])
+    monkeypatch.setattr(session, "_fetch", lambda *args, **kwargs: None)
+    scan = SimpleNamespace(title="Scan 1", sequence=1)
+    try:
+        job = session.export(scan, ExportOptions(colour=False, fix_alignment=True), tmp_path)
+        finish(session.queue, 20)
+        assert job.state == J.DONE and job.warnings == ["halves differ"]
+        session.export(scan, ExportOptions(colour=False), tmp_path)
+        finish(session.queue, 20)
+        assert asked == [True, False]       # the photos are needed to check the correction
+    finally:
+        session.close()
+
+
 @pytest.mark.skipif(not os.environ.get("LUMEN360_SLOW"), reason="set LUMEN360_SLOW=1")
 def test_export_downloads_then_converts(world):
     session, scanner, served = world

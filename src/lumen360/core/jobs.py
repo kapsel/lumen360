@@ -31,6 +31,7 @@ class Job:
     progress: float | None = None        # 0..1, or None when it cannot be measured
     message: str = ""
     error: str = ""
+    warnings: list[str] = field(default_factory=list)   # kept when the job is done
     result: object = None
     cancel_event: threading.Event = field(default_factory=threading.Event, repr=False)
     _notify: Callable[["Job"], None] = field(default=lambda job: None, repr=False)

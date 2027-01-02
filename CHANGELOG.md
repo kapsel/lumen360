@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.1] - 2027-01-02
+
+### Added
+- The export window has the option "Correct scanner misalignment". It measures a tilted scanner
+  mirror from the scan, checks the result against the photos and corrects the points. Scans that
+  do not show the error stay as they are.
+
+### Fixed
+- Warnings stay visible in the task list when an export is done. Before, the warning about a
+  misaligned scanner disappeared after a moment.
+
 ## [0.3.0] - 2027-01-02
 
 ### Fixed
@@ -95,6 +106,7 @@ First public release.
 - 3D viewer for any E57 file (multiple scans with poses, colour / intensity / height, walk mode),
   each window in its own process.
 
+[0.3.1]: https://github.com/kapsel/lumen360/releases/tag/v0.3.1
 [0.3.0]: https://github.com/kapsel/lumen360/releases/tag/v0.3.0
 [0.2.3]: https://github.com/kapsel/lumen360/releases/tag/v0.2.3
 [0.2.2]: https://github.com/kapsel/lumen360/releases/tag/v0.2.2

@@ -22,7 +22,8 @@ are very welcome. See [docs/STATUS.md](docs/STATUS.md).
   scanner's tilt sensor, without downloading the point data (about 45 MB per scan).
 - **Downloads** that resume after interruptions, with progress and cancel.
 - **E57 export** coloured from the photos (blended across photos or best photo, optional
-  colour-cast correction), plus an optional thermal-coloured copy and a maximum range.
+  colour-cast correction), plus an optional thermal-coloured copy and a maximum range. Warns when
+  a scanner no longer matches its calibration, and can correct a tilted mirror.
 - **3D viewer** for any E57 file, including files from other software: several scans with their
   poses, colour / intensity / height colouring, and a walk mode from the scanner's position.
 - **Folders and SD cards**: everything except downloading also works on a copy of the scanner's

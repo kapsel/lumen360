@@ -49,7 +49,8 @@ colours a 2048×1024 equirectangular grid of directions on a 10 m sphere, levell
 **Export** — `blk360tool.sequence.convert_sequence` + `write_e57` in a spawned process (UI stays
 responsive, memory is freed on exit, cancel = terminate). One decode serves the colour and the
 thermal file. Options: colour, blend, colour-cast correction (`auto_neutral`), thermal copy,
-maximum range, folder, overwrite.
+alignment correction (`correct_alignment`, off by default), maximum range, folder, overwrite.
+blk360tool's warnings are kept on the job (`Job.warnings`) and shown when it is done.
 
 ## Provenance
 

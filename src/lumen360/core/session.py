@@ -15,6 +15,8 @@ from .jobs import Job, JobCancelled, JobQueue
 from .library import Library, Scan
 from .transfer import Cancelled, ScannerFiles
 
+WARNING = "warning: "       # how blk360tool starts the messages that should not be missed
+
 
 class NotConnected(RuntimeError):
     pass
@@ -124,7 +126,8 @@ class Session:
         out_dir = Path(out_dir or self.settings.export_dir)
 
         def run(job: Job):
-            needs_photos = options.colour or options.thermal
+            # the photos also show whether an alignment correction is right
+            needs_photos = options.colour or options.thermal or options.fix_alignment
             self._fetch(job, library.missing(scan, needs_photos, self.remote), share=0.5)
             job.check_cancelled()
             job.update(0.5, "converting")
@@ -138,7 +141,10 @@ class Session:
                         continue
                     kind, value = message
                     if kind == "log":
-                        job.update(message=str(value).strip())
+                        text = str(value).strip()
+                        if text.startswith(WARNING):
+                            job.warnings.append(text[len(WARNING):])
+                        job.update(message=text)
                     elif kind == "done":
                         return value
                     else:

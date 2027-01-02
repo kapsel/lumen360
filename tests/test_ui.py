@@ -77,3 +77,41 @@ def test_window_without_scanner(app, tmp_path, monkeypatch):
         assert not window.act_download.isEnabled()
     finally:
         window.session.close()
+
+
+def test_export_dialog_alignment_option(app, tmp_path):
+    from types import SimpleNamespace
+    from lumen360.core.config import ExportOptions
+    from lumen360.ui.dialogs import ExportDialog
+    scans = [SimpleNamespace(title="Scan 1", photos=[1], thermal_frames=[])]
+    dialog = ExportDialog(scans, ExportOptions(), tmp_path)
+    assert not dialog.alignment.isChecked() and not dialog.options().fix_alignment
+    dialog.alignment.setChecked(True)
+    assert dialog.options() == ExportOptions(fix_alignment=True)
+    # remembered for the next export
+    assert ExportDialog(scans, dialog.options(), tmp_path).alignment.isChecked()
+
+
+def test_warnings_stay_visible_after_a_job(app):
+    from lumen360.core import jobs as J
+    from lumen360.ui.jobs_panel import JobsPanel
+    queue = J.JobQueue()
+    try:
+        panel = JobsPanel(queue)
+        job = J.Job("Export 1", run=None, id=1, state=J.RUNNING, message="warning: halves differ")
+        job.warnings.append("halves differ")
+        panel.on_job(job)
+        job.update(message="writing")
+        job.state = J.DONE
+        panel.on_job(job)
+        assert panel.table.item(0, 2).text() == "done – Halves differ"
+        assert panel.table.item(0, 2).toolTip() == "Halves differ"
+        one_line = panel.table.rowHeight(0)
+        job.warnings[0] = "a long explanation of what is wrong and what to do about it " * 8
+        panel.on_job(job)
+        assert panel.table.rowHeight(0) > one_line          # not cut off
+        plain = J.Job("Export 2", run=None, id=2, state=J.DONE)
+        panel.on_job(plain)
+        assert panel.table.item(1, 2).text() == "done" and not panel.table.item(1, 2).toolTip()
+    finally:
+        queue.stop()

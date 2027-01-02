@@ -106,3 +106,59 @@ def test_full_export_matches_the_reference(raw_dir, tmp_path):
     count, wanted = ours.get_header(0).point_count, theirs.get_header(0).point_count
     assert abs(count - wanted) / wanted < 0.03
     assert Library(raw_dir, tmp_path).scan(14).state == lib.EXPORTED
+
+
+# -- scanner misalignment; the converter is replaced, so no scan data is needed
+@pytest.fixture
+def converter(monkeypatch, tmp_path):
+    """Stands in for blk360tool: remembers the options and reports a correction when asked."""
+    from types import SimpleNamespace
+    from blk360tool import sequence as seq
+    from lumen360.core import export
+    calls = SimpleNamespace(options=None, names=[])
+    scan = tmp_path / "dataentry_7.bin"
+    scan.write_bytes(b"")
+
+    def convert(root, sequence, *, log, correct_alignment, **options):
+        calls.options = {**options, "correct_alignment": correct_alignment}
+        log("warning: the two halves differ. " + export.CONVERTER_HINT)
+        found = {"correction": {"applied": True}} if correct_alignment else {"status": "mismatch"}
+        return SimpleNamespace(report={"alignment": found}, thermal_rgb=None)
+
+    def write(capture, path, *, thermal, name):
+        calls.names.append(name)
+        path.write_bytes(b"e57")
+
+    monkeypatch.setattr(seq, "scan_entry", lambda root, sequence: (7, str(scan)))
+    monkeypatch.setattr(seq, "convert_sequence", convert)
+    monkeypatch.setattr(seq, "write_e57", write)
+    return calls
+
+
+def test_alignment_is_corrected_only_on_request(converter, tmp_path):
+    from lumen360.core.export import ALIGNMENT_HINT
+    logs = []
+    export_scan(tmp_path, 3, tmp_path / "a", ExportOptions(), log=logs.append)
+    assert converter.options["correct_alignment"] is False
+    assert converter.names == ["BLK360 seq 3 scan 7"]
+    assert f"warning: the two halves differ. {ALIGNMENT_HINT}" in logs      # the app's own words
+
+    export_scan(tmp_path, 3, tmp_path / "b", ExportOptions(fix_alignment=True), log=logs.append)
+    assert converter.options["correct_alignment"] is True
+    assert converter.names[-1] == "BLK360 seq 3 scan 7 (alignment corrected)"
+
+
+def test_correction_says_so_when_an_export_exists(converter, tmp_path):
+    (tmp_path / lib.export_name(3, 7)).write_bytes(b"mine")
+    logs = []
+    assert export_scan(tmp_path, 3, tmp_path, ExportOptions(fix_alignment=True),
+                       log=logs.append) == []
+    assert converter.options is None
+    assert len(logs) == 1 and logs[0].startswith("warning: already exported")
+
+
+def test_hint_is_still_what_the_converter_says():
+    import inspect
+    from blk360tool import scan_alignment
+    from lumen360.core.export import CONVERTER_HINT
+    assert CONVERTER_HINT in inspect.getsource(scan_alignment)

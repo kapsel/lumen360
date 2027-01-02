@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QHBoxLayout, QHeaderView, QProgressBar, QPushButton, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget)
 
@@ -62,14 +63,20 @@ class JobsPanel(QWidget):
         else:
             bar.setRange(0, 1000)
             bar.setValue(int(1000 * (job.progress or 0)))
-        text = {J.QUEUED: "waiting", J.RUNNING: job.message or "running", J.DONE: "done",
+        notes = [note[:1].upper() + note[1:] for note in job.warnings]
+        text = {J.QUEUED: "waiting", J.RUNNING: job.message or "running",
+                J.DONE: " – ".join(["done", *notes]),
                 J.CANCELLED: "cancelled", J.FAILED: "failed: " + job.error.splitlines()[0]
                 if job.error else "failed"}[job.state]
         item = self.table.item(row, 2)
         item.setText(text)
-        item.setToolTip(job.error if job.state == J.FAILED else "")
+        item.setToolTip(job.error if job.state == J.FAILED else "\n\n".join(notes))
         if job.state == J.FAILED:
             item.setForeground(Qt.GlobalColor.red)
+        elif notes:
+            item.setForeground(QColor(200, 120, 0))         # readable on light and dark
+            if not job.active:
+                self.table.resizeRowToContents(row)         # show all of it
         button = self.table.cellWidget(row, 3)
         if button is not None:
             button.setEnabled(job.active)

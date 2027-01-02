@@ -32,6 +32,7 @@ class ExportOptions:
     thermal: bool = False
     blend: bool = True
     colour_correct: bool = True
+    fix_alignment: bool = False          # correct for a tilted scanner mirror, if there is one
     range_min: float | None = None       # None = blk360tool's "clean" filter preset
     range_max: float | None = None
     overwrite: bool = False

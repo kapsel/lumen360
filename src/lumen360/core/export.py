@@ -17,6 +17,14 @@ from .config import ExportOptions
 from .library import export_name
 
 
+# What blk360tool says about a misaligned scanner, in the words of the export window.
+CONVERTER_HINT = "The option correct_alignment estimates and removes this"
+ALIGNMENT_HINT = ('To fix it, export again with "Correct scanner misalignment" and '
+                  '"Overwrite existing files" switched on')
+ALREADY_EXPORTED = ('already exported, so nothing was corrected. Switch on "Overwrite existing '
+                    'files" to replace the earlier export')
+
+
 class ExportError(RuntimeError):
     pass
 
@@ -40,21 +48,27 @@ def export_scan(root: str | Path, sequence: int, out_dir: str | Path, options: E
     if not options.overwrite:
         targets = {k: p for k, p in targets.items() if not p.exists()}
         if not targets:
-            log(f"scan {sequence}: already exported")
+            log(f"warning: {ALREADY_EXPORTED}" if options.fix_alignment
+                else f"scan {sequence}: already exported")
             return []
     try:
         capture = seq.convert_sequence(
             root, sequence, colour=options.colour, thermal=True in targets,
             blend=options.blend, auto_neutral=options.colour_correct, hdr=True,
-            range_min=options.range_min, range_max=options.range_max, log=log)
+            range_min=options.range_min, range_max=options.range_max,
+            correct_alignment=options.fix_alignment,
+            log=lambda text: log(str(text).replace(CONVERTER_HINT, ALIGNMENT_HINT)))
     except seq.SequenceError as err:
         raise ExportError(str(err)) from None
     if True in targets and capture.thermal_rgb is None:
         del targets[True]                        # no thermal frames in this sequence
     out_dir.mkdir(parents=True, exist_ok=True)
+    correction = (capture.report.get("alignment") or {}).get("correction") or {}
+    corrected = " (alignment corrected)" if correction.get("applied") else ""
     written = []
     for thermal, path in sorted(targets.items()):
-        name = f"BLK360 seq {sequence} scan {scan_entry}" + (" (thermal)" if thermal else "")
+        name = (f"BLK360 seq {sequence} scan {scan_entry}{corrected}"
+                + (" (thermal)" if thermal else ""))
         partial = path.with_name(path.name + ".part")
         partial.unlink(missing_ok=True)
         log(f"writing {path.name}")
