@@ -17,14 +17,23 @@ are very welcome. See [docs/STATUS.md](docs/STATUS.md).
 
 - **Finds the scanner** on its Ethernet (`192.168.20.90`) or Wi-Fi (`192.168.10.90`) address, or a
   fixed address set in Settings.
-- **Scan overview** with panorama thumbnails, date, size, photos (HDR or not) and thermal frames.
+- **Scan overview** with panorama thumbnails, date, size, photos (HDR or not) and thermal frames;
+  search, filter and sort. New scans show up by themselves while the scanner is connected.
+- **Several scanners**: every scanner has its own folder in the library, and the scans of all of
+  them stay listed when no scanner is connected.
 - **Panorama previews** rendered from all photos of a scan and levelled with the scanner's tilt
   sensor, without downloading the point data. Once that is downloaded, a new preview also places
   the photos at the measured distances, so near objects are not doubled.
-- **Downloads** that resume after interruptions, with progress and cancel.
+- **Downloads** that resume after interruptions, with progress and cancel. Unfinished tasks go on
+  the next time the app is started.
 - **E57 export** coloured from the photos (blended across photos or best photo, optional
   colour-cast correction), plus an optional thermal-coloured copy and a maximum range. Warns when
-  a scanner no longer matches its calibration, and can correct a tilted mirror.
+  a scanner no longer matches its calibration, and can correct a tilted mirror. The panorama can
+  be stored in the file too.
+- **Joining scans**: finds out how scans from different places fit together and writes them to one
+  E57 file. A scan that does not fit, or could fit in more than one place, is refused and named.
+- **Panorama pictures** up to 12288 × 6144 as JPEG or PNG; JPEGs carry the marks by which photo
+  programs show them as a sphere.
 - **3D viewer** for any E57 file, including files from other software: several scans with their
   poses, colour / intensity / height colouring, and a walk mode from the scanner's position.
 - **Folders and SD cards**: everything except downloading also works on a copy of the scanner's
@@ -57,7 +66,8 @@ lumen360
 ```
 
 Connect the computer to the scanner's Wi-Fi network, or plug it in by Ethernet, and press
-**Connect**. Downloaded scans and exports are kept under `~/Lumen360` (changeable in Settings).
+**Connect**. Downloaded scans and exports are kept under `~/Lumen360` (changeable in Settings),
+scans in one folder per scanner.
 The viewer can also be started alone: `python -m lumen360.ui.viewer [file.e57]`.
 `lumen360 --self-test` checks that an installation has everything it needs.
 

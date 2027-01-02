@@ -130,7 +130,7 @@ def converter(monkeypatch, tmp_path):
     from types import SimpleNamespace
     from blk360tool import sequence as seq
     from lumen360.core import export
-    calls = SimpleNamespace(options=None, names=[])
+    calls = SimpleNamespace(options=None, names=[], pictures=[])
     scan = tmp_path / "dataentry_7.bin"
     scan.write_bytes(b"")
 
@@ -140,8 +140,9 @@ def converter(monkeypatch, tmp_path):
         found = {"correction": {"applied": True}} if correct_alignment else {"status": "mismatch"}
         return SimpleNamespace(report={"alignment": found}, thermal_rgb=None)
 
-    def write(capture, path, *, thermal, name):
+    def write(capture, path, *, thermal, name, panorama=None):
         calls.names.append(name)
+        calls.pictures.append(panorama)
         path.write_bytes(b"e57")
 
     monkeypatch.setattr(seq, "scan_entry", lambda root, sequence: (7, str(scan)))
@@ -177,3 +178,23 @@ def test_hint_is_still_what_the_converter_says():
     from blk360tool import scan_alignment
     from lumen360.core.export import CONVERTER_HINT
     assert CONVERTER_HINT in inspect.getsource(scan_alignment)
+
+
+def test_panorama_goes_into_the_file_on_request(converter, tmp_path, monkeypatch):
+    from blk360tool import sequence as seq
+    asked = []
+    monkeypatch.setattr(seq, "e57_panorama", lambda capture, *, auto_neutral: asked.append(
+        auto_neutral) or "picture")
+    files = export_scan(tmp_path, 3, tmp_path / "a", ExportOptions(), log=lambda t: None,
+                        scanner="111")
+    assert [os.path.basename(f) for f in files] == ["blk360_111_seq003_scan7.e57"]
+    assert converter.pictures == [None] and asked == []
+    export_scan(tmp_path, 3, tmp_path / "b", ExportOptions(panorama=True), log=lambda t: None)
+    assert converter.pictures[-1] == "picture" and asked == [True]
+
+    def without_photos(capture, **options):
+        raise seq.SequenceError("no photos available")
+    monkeypatch.setattr(seq, "e57_panorama", without_photos)
+    logs = []
+    assert export_scan(tmp_path, 3, tmp_path / "c", ExportOptions(panorama=True), log=logs.append)
+    assert converter.pictures[-1] is None and any("no photos" in text for text in logs)

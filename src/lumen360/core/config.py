@@ -35,6 +35,7 @@ class ExportOptions:
     fix_alignment: bool = False          # correct for a tilted scanner mirror, if there is one
     range_min: float | None = None       # None = blk360tool's "clean" filter preset
     range_max: float | None = None
+    panorama: bool = False               # store the panorama in the file too
     overwrite: bool = False
 
 
@@ -45,6 +46,8 @@ class Settings:
     ftp_port: int = FTP_PORT
     home: str = ""
     export: ExportOptions = field(default_factory=ExportOptions)
+    order: str = ""                      # of the overview, see library.ORDERS
+    panorama_width: int = 8192
 
     def __post_init__(self):
         if not self.home:
@@ -52,6 +55,7 @@ class Settings:
 
     @property
     def library_dir(self) -> Path:
+        """Holds a folder per scanner."""
         return Path(self.home) / "library"
 
     @property

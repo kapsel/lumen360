@@ -148,9 +148,9 @@ def test_export_keeps_the_converters_warnings(tmp_path, monkeypatch):
     session = Session(Settings(home=str(tmp_path)))
     asked = []
     monkeypatch.setattr(session.library, "missing",
-                        lambda scan, photos, remote: asked.append(photos) or [])
+                        lambda scan, photos, remote=None: asked.append(photos) or [])
     monkeypatch.setattr(session, "_fetch", lambda *args, **kwargs: None)
-    scan = SimpleNamespace(title="Scan 1", sequence=1)
+    scan = SimpleNamespace(title="Scan 1", sequence=1, library=None, scanner="", key=("", 1))
     try:
         job = session.export(scan, ExportOptions(colour=False, fix_alignment=True), tmp_path)
         finish(session.queue, 20)
@@ -170,5 +170,6 @@ def test_export_downloads_then_converts(world):
     job = session.export(scan, ExportOptions(colour=True, thermal=False))
     finish(session.queue, 300)
     assert job.state == J.DONE, job.error
-    assert [os.path.basename(f) for f in job.result] == ["blk360_seq014_scan964.e57"]
+    assert [os.path.basename(f) for f in job.result] == [
+        f"blk360_{scan.scanner}_seq014_scan964.e57"]
     assert next(s for s in session.scans() if s.sequence == 14).state == lib.EXPORTED

@@ -1,9 +1,11 @@
-"""The scan overview: one card per sequence with its panorama thumbnail."""
+"""The scan overview: one card per sequence with its panorama thumbnail, and a bar above it to
+search, filter and sort."""
 from __future__ import annotations
 
 from PySide6.QtCore import (QAbstractListModel, QModelIndex, QRect, QSize, Qt, Signal)
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPalette, QPen, QPixmap
-from PySide6.QtWidgets import QAbstractItemView, QListView, QStyle, QStyledItemDelegate
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout, QLabel, QLineEdit,
+                               QListView, QStyle, QStyledItemDelegate, QVBoxLayout, QWidget)
 
 from ..core import library as lib
 from ..core.library import Scan
@@ -29,8 +31,9 @@ class ScanModel(QAbstractListModel):
         super().__init__(parent)
         self.session = session
         self.scans: list[Scan] = []
-        self._thumbs: dict[int, tuple[float, QPixmap]] = {}
-        self.busy: dict[int, str] = {}          # sequence -> what is running for it
+        self._thumbs: dict[tuple, tuple[float, QPixmap]] = {}
+        self.busy: dict[tuple, str] = {}        # scan key -> what is running for it
+        self.scanners = 1                       # more than one: cards say which
 
     def rowCount(self, parent=QModelIndex()):
         return 0 if parent.isValid() else len(self.scans)
@@ -44,7 +47,8 @@ class ScanModel(QAbstractListModel):
         if role == Qt.ItemDataRole.DisplayRole:
             return scan.title
         if role == Qt.ItemDataRole.ToolTipRole:
-            return f"{scan.title}\n{describe(scan)}\n{scan.state}"
+            return (f"{scan.title}\n{describe(scan)}\n{scan.state}"
+                    + (f"\nscanner {scan.scanner}" if scan.scanner else ""))
         return None
 
     def set_scans(self, scans: list[Scan]) -> None:
@@ -58,19 +62,19 @@ class ScanModel(QAbstractListModel):
             stamp = path.stat().st_mtime
         except OSError:
             return None
-        hit = self._thumbs.get(scan.sequence)
+        hit = self._thumbs.get(scan.key)
         if hit and hit[0] == stamp:
             return hit[1]
         pixmap = QPixmap(str(path))
         if pixmap.isNull():
             return None
-        self._thumbs[scan.sequence] = (stamp, pixmap)
+        self._thumbs[scan.key] = (stamp, pixmap)
         return pixmap
 
-    def touch(self, sequence: int | None) -> None:
-        """Repaint the card of one sequence (its job or preview changed)."""
+    def touch(self, key: tuple | None) -> None:
+        """Repaint the card of one scan (its job or preview changed)."""
         for row, scan in enumerate(self.scans):
-            if sequence is None or scan.sequence == sequence:
+            if key is None or scan.key == key:
                 index = self.index(row)
                 self.dataChanged.emit(index, index)
 
@@ -106,7 +110,7 @@ class CardDelegate(QStyledItemDelegate):
             painter.drawText(picture, Qt.AlignmentFlag.AlignCenter, note)
         painter.setClipping(False)
 
-        busy = model.busy.get(scan.sequence)
+        busy = model.busy.get(scan.key)
         label = busy or (scan.state if scan.usable else "no scan data")
         colour = QColor("#7c3aed") if busy else QColor(
             STATE_COLOURS.get(scan.state, "#6b7280") if scan.usable else "#b91c1c")
@@ -137,10 +141,11 @@ class CardDelegate(QStyledItemDelegate):
                          Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
                          painter.fontMetrics().elidedText(describe(scan),
                                                           Qt.TextElideMode.ElideRight, text.width()))
-        if scan.on_scanner is False:
+        note = scan.scanner if model.scanners > 1 else (
+            "not on scanner" if scan.on_scanner is False else "")
+        if note:
             painter.drawText(text.translated(0, 22),
-                             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-                             "not on scanner")
+                             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, note)
         painter.restore()
 
 
@@ -168,11 +173,72 @@ class ScanGrid(QListView):
         return [self.scan_model.scans[row] for row in rows]
 
     def set_scans(self, scans: list[Scan]) -> None:
-        keep = {scan.sequence for scan in self.selected()}
+        keep = {scan.key for scan in self.selected()}
         self.scan_model.set_scans(scans)
         selection = self.selectionModel()
         for row, scan in enumerate(scans):
-            if scan.sequence in keep:
+            if scan.key in keep:
                 selection.select(self.scan_model.index(row),
                                  selection.SelectionFlag.Select)
         self.selection_changed.emit(self.selected())
+
+
+class ScanBrowser(QWidget):
+    """The grid with its search bar.  Takes all scans and shows those that match."""
+    order_changed = Signal(str)
+
+    def __init__(self, session, order: str = "", parent=None):
+        super().__init__(parent)
+        self.grid = ScanGrid(session)
+        self.scans: list[Scan] = []
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("Search name, number or date")
+        self.search.setClearButtonEnabled(True)
+        self.show_only = QComboBox()
+        self.show_only.addItems(list(lib.SHOW))
+        self.scanner = QComboBox()
+        self.scanner.setToolTip("Scanner (serial number)")
+        self.scanner.addItem("All scanners", "")
+        self.scanner.hide()
+        self.order = QComboBox()
+        self.order.addItems(lib.ORDERS)
+        if order in lib.ORDERS:
+            self.order.setCurrentText(order)
+        self.count = QLabel()
+        bar = QHBoxLayout()
+        bar.setContentsMargins(6, 6, 6, 0)
+        for widget, stretch in ((self.search, 1), (self.show_only, 0), (self.scanner, 0),
+                                (self.order, 0), (self.count, 0)):
+            bar.addWidget(widget, stretch)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addLayout(bar)
+        layout.addWidget(self.grid, 1)
+        self.search.textChanged.connect(self.update_view)
+        self.show_only.currentIndexChanged.connect(self.update_view)
+        self.scanner.currentIndexChanged.connect(self.update_view)
+        self.order.currentTextChanged.connect(self.update_view)
+        self.order.currentTextChanged.connect(self.order_changed)
+
+    def set_scans(self, scans: list[Scan]) -> None:
+        self.scans = scans
+        names = sorted({s.scanner for s in scans if s.scanner})
+        if names != [self.scanner.itemData(k) for k in range(1, self.scanner.count())]:
+            chosen = self.scanner.currentData()
+            self.scanner.blockSignals(True)
+            self.scanner.clear()
+            self.scanner.addItem("All scanners", "")
+            for name in names:
+                self.scanner.addItem(name, name)
+            self.scanner.setCurrentIndex(max(0, self.scanner.findData(chosen)))
+            self.scanner.blockSignals(False)
+        self.scanner.setVisible(len(names) > 1)
+        self.grid.scan_model.scanners = len(names)
+        self.update_view()
+
+    def update_view(self, *_):
+        shown = lib.arrange(self.scans, self.search.text(), self.show_only.currentText(),
+                            self.scanner.currentData() or "", self.order.currentText())
+        total = len(self.scans)
+        self.count.setText(f"{total} scans" if len(shown) == total else f"{len(shown)} of {total}")
+        self.grid.set_scans(shown)

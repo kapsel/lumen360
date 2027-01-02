@@ -11,15 +11,18 @@ from PySide6.QtWidgets import (QDockWidget, QFileDialog, QFormLayout, QHBoxLayou
 from ..core import jobs as J
 from ..core.config import APP, Settings
 from ..core.library import Scan
-from ..core.session import Session
+from ..core.session import CHANGED, FOUND, LOST, Session
 from . import viewer
 from .bridge import Background, JobSignals
 from .dialogs import ExportDialog, SettingsDialog
 from .jobs_panel import JobsPanel
 from .panorama_view import PanoramaView
-from .scan_grid import ScanGrid, describe
+from .scan_grid import ScanBrowser
+from .dialogs import JoinDialog, PanoramaDialog
 
-JOB_LABEL = {"download": "downloading", "preview": "preview…", "export": "exporting"}
+JOB_LABEL = {"download": "downloading", "preview": "preview…", "export": "exporting",
+             "panorama": "panorama…"}
+LOOK_EVERY = 15_000                  # ms between looks at the scanner for new scans
 
 
 def human_size(count: int | None) -> str:
@@ -40,7 +43,8 @@ class DetailPane(QWidget):
         self.title = QLabel()
         self.title.setStyleSheet("font-size: 16pt; font-weight: 600;")
         self.title.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.fields = {key: QLabel() for key in ("When", "Scan", "Photos", "State", "Files")}
+        self.fields = {key: QLabel() for key in ("When", "Scan", "Photos", "Scanner", "State",
+                                                     "Files")}
         form = QFormLayout()
         for key, label in self.fields.items():
             label.setWordWrap(True)
@@ -74,6 +78,7 @@ class DetailPane(QWidget):
                 "No preview yet. Press Preview to fetch the photos and build one.")
         self.panorama.show_picture(str(paths.panorama) if paths.ready else None, note)
         self.title.setText(f"{scan.title}  <span style='color: gray'>#{scan.sequence}</span>")
+        self.fields["Scanner"].setText(scan.scanner or "–")
         self.fields["When"].setText(scan.when.strftime("%A %d %B %Y, %H:%M") if scan.when else "–")
         points = ", ".join(f"entry {e.number}" for e in scan.scans) or "none"
         self.fields["Scan"].setText(
@@ -100,10 +105,12 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(APP)
         self.resize(1360, 860)
 
-        self.grid = ScanGrid(self.session)
+        self.browser = ScanBrowser(self.session, settings.order)
+        self.browser.order_changed.connect(self._order_changed)
+        self.grid = self.browser.grid
         self.detail = DetailPane()
         splitter = QSplitter()
-        splitter.addWidget(self.grid)
+        splitter.addWidget(self.browser)
         splitter.addWidget(self.detail)
         splitter.setStretchFactor(0, 3)
         splitter.setStretchFactor(1, 2)
@@ -111,6 +118,7 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(splitter)
 
         self.jobs = JobsPanel(self.session.queue)
+        self.jobs.open_requested.connect(self._open_file)
         self.jobs_dock = QDockWidget("Tasks", self)
         self.jobs_dock.setWidget(self.jobs)
         self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, self.jobs_dock)
@@ -118,14 +126,22 @@ class MainWindow(QMainWindow):
 
         self.source_label = QLabel("Not connected")
         self.statusBar().addWidget(self.source_label)
+        self.waiting_label = QLabel()
+        self.waiting_label.linkActivated.connect(lambda _: self._forget_waiting())
+        self.statusBar().addPermanentWidget(self.waiting_label)
 
         self._build_actions()
         self.grid.selection_changed.connect(self._selection_changed)
         self.grid.doubleClicked.connect(lambda _: self.act_preview.trigger())
         self.job_signals.changed.connect(self._job_changed)
         self._selection_changed([])
+        self.looking = False
+        self.timer = QTimer(self)
+        self.timer.setInterval(LOOK_EVERY)
+        self.timer.timeout.connect(self.look_for_changes)
         if auto_connect:
             QTimer.singleShot(0, self.connect_scanner)
+            self.timer.start()
 
     # -- actions -------------------------------------------------------------------------
     def _action(self, text: str, slot, shortcut=None, tip: str = "") -> QAction:
@@ -149,6 +165,11 @@ class MainWindow(QMainWindow):
         self.act_download = self._action("Download", self.do_download, None,
                                          "Copy the scan and its photos to this computer")
         self.act_export = self._action("Export E57…", self.do_export, "Ctrl+E")
+        self.act_join = self._action("Join Scans…", self.do_join, "Ctrl+J",
+                                     "Find out how the selected scans fit together and write "
+                                     "them to one E57 file")
+        self.act_panorama = self._action("Save Panorama…", self.do_panorama, None,
+                                         "Save the panorama as a large picture")
         self.act_view = self._action("View 3D", self.do_view, None,
                                      "Open the exported point cloud in the viewer")
         self.act_reveal = self._action("Show Files", self.do_reveal)
@@ -164,8 +185,8 @@ class MainWindow(QMainWindow):
         bar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
         self.addToolBar(bar)
         for action in (self.act_connect, self.act_folder, self.act_refresh, None,
-                       self.act_preview, self.act_download, self.act_export, None,
-                       self.act_tasks, self.act_settings):
+                       self.act_preview, self.act_download, self.act_export, self.act_join,
+                       self.act_panorama, None, self.act_tasks, self.act_settings):
             bar.addSeparator() if action is None else bar.addAction(action)
         for action in (self.act_preview, self.act_download, self.act_export, self.act_view,
                        self.act_reveal):
@@ -179,6 +200,8 @@ class MainWindow(QMainWindow):
         scan = menu.addMenu("Scan")
         scan.addActions([self.act_preview, self.act_download, self.act_export, self.act_view,
                          self.act_reveal])
+        scan.addSeparator()
+        scan.addActions([self.act_join, self.act_panorama])
         view = menu.addMenu("Viewer")
         view.addActions([self.act_open_e57, self.act_new_viewer])
         view.addSeparator()
@@ -193,6 +216,8 @@ class MainWindow(QMainWindow):
         self.act_preview.setEnabled(any(s.photos for s in scans))
         self.act_download.setEnabled(online and bool(usable))
         self.act_export.setEnabled(bool(usable))
+        self.act_join.setEnabled(len(usable) > 1)
+        self.act_panorama.setEnabled(any(s.photos for s in scans))
         self.act_view.setEnabled(bool(one and one.exports) and viewer.available())
         self.act_reveal.setEnabled(bool(one))
         self.act_refresh.setEnabled(self.session.connected or self.session.folder is not None)
@@ -210,14 +235,57 @@ class MainWindow(QMainWindow):
     def _connected(self, found):
         self.connecting = False
         self.act_connect.setEnabled(True)
-        self.source_label.setText(f"Scanner at {self.session.source}")
-        self.show_scans()
+        self._scanner_found()
 
     def _connect_failed(self, error: Exception):
         self.connecting = False
         self.act_connect.setEnabled(True)
         self.source_label.setText(f"Not connected: {error}")
         self.show_scans()               # what was downloaded earlier is still browsable
+        self._resume()
+
+    def _scanner_found(self):
+        name = f"Scanner {self.session.library.scanner}" if self.session.library.scanner else "Scanner"
+        self.source_label.setText(f"{name} at {self.session.source}")
+        self.show_scans()
+        self._resume()
+
+    def look_for_changes(self):
+        """New scans and a scanner that comes or goes show up by themselves."""
+        if (self.connecting or self.looking or self.session.folder is not None
+                or any(j.active for j in self.session.queue.jobs)):      # the link is in use
+            return
+        self.looking = True
+        self.background.run(self.session.poll, self._looked, lambda err: self._looked(None))
+
+    def _looked(self, found):
+        self.looking = False
+        if self.connecting or self.session.folder is not None:
+            return
+        if found == FOUND:
+            self._scanner_found()
+        elif found == CHANGED:
+            self.show_scans()
+        elif found == LOST:
+            self.source_label.setText("The scanner does not answer any more. "
+                                      "Lumen360 connects again when it is back.")
+            self.show_scans()
+
+    def _resume(self):
+        """Go on with the tasks of the last run."""
+        self.session.resume()
+        count = len(self.session.waiting)
+        self.waiting_label.setText("" if not count else (
+            f"{count} unfinished task{'s' if count > 1 else ''} will go on when their scanner is "
+            "connected  (<a href='forget'>forget</a>)"))
+
+    def _forget_waiting(self):
+        self.session.forget_waiting()
+        self.waiting_label.clear()
+
+    def _order_changed(self, order: str):
+        self.settings.order = order
+        self.settings.save()
 
     def open_folder(self):
         folder = QFileDialog.getExistingDirectory(self, "Folder with scanner files")
@@ -228,10 +296,10 @@ class MainWindow(QMainWindow):
         self.show_scans()
 
     def show_scans(self):
-        self.grid.set_scans(self.session.scans())
+        self.browser.set_scans(self.session.scans())
 
     def refresh(self):
-        self.background.run(self.session.refresh, lambda scans: self.grid.set_scans(scans),
+        self.background.run(self.session.refresh, lambda scans: self.browser.set_scans(scans),
                             lambda err: self.source_label.setText(f"Refresh failed: {err}"))
 
     # -- jobs ----------------------------------------------------------------------------
@@ -240,12 +308,12 @@ class MainWindow(QMainWindow):
         if job.state in (J.QUEUED, J.RUNNING):
             self.jobs_dock.show()
         model = self.grid.scan_model
-        if job.sequence is not None:
+        if job.scan is not None:
             if job.active:
-                model.busy[job.sequence] = JOB_LABEL.get(job.kind, job.kind)
-                model.touch(job.sequence)
+                model.busy[job.scan] = JOB_LABEL.get(job.kind, job.kind)
+                model.touch(job.scan)
             else:
-                model.busy.pop(job.sequence, None)
+                model.busy.pop(job.scan, None)
         if not job.active:
             self.show_scans()
 
@@ -269,6 +337,31 @@ class MainWindow(QMainWindow):
             self.settings.save()
             for scan in scans:
                 self.session.export(scan, dialog.options(), dialog.out_dir())
+
+    def do_join(self):
+        scans = [s for s in self.grid.selected() if s.usable]
+        if len(scans) < 2:
+            return
+        dialog = JoinDialog(scans, self.settings.export_dir, self)
+        if dialog.exec():
+            self.session.join(scans, dialog.out_path(), dialog.partial.isChecked())
+
+    def do_panorama(self):
+        scans = [s for s in self.grid.selected() if s.photos]
+        if not scans:
+            return
+        dialog = PanoramaDialog(scans, self.settings.panorama_width, self.settings.export_dir, self)
+        if dialog.exec():
+            self.settings.panorama_width = dialog.picture_width()
+            self.settings.save()
+            for scan in scans:
+                self.session.save_panorama(scan, dialog.out_path(scan), dialog.picture_width())
+
+    def _open_file(self, path: str):
+        if path.lower().endswith(".e57"):
+            self._launch_viewer(path)
+        else:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(path))
 
     def _launch_viewer(self, path=None):
         if not viewer.available():
@@ -295,7 +388,7 @@ class MainWindow(QMainWindow):
     def do_reveal(self):
         scans = self.grid.selected()
         if len(scans) == 1:
-            target = scans[0].exports[0].parent if scans[0].exports else self.session.library.root
+            target = scans[0].exports[0].parent if scans[0].exports else scans[0].library.root
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(target)))
 
     def do_settings(self):
@@ -311,10 +404,12 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event):
         active = [j for j in self.session.queue.jobs if j.active]
         if active and QMessageBox.question(
-                self, APP, f"{len(active)} task(s) are still running. Stop them and quit?"
+                self, APP, f"{len(active)} task(s) are not finished. Quit now? They go on the "
+                           "next time Lumen360 is started."
         ) != QMessageBox.StandardButton.Yes:
             event.ignore()
             return
+        self.timer.stop()
         self.session.close()
         self.background.pool.waitForDone(3000)
         super().closeEvent(event)

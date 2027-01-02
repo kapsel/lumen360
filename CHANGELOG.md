@@ -4,6 +4,36 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2027-01-02
+
+### Added
+- "Join Scans" finds out how scans from different places fit together and writes them to one E57
+  file, each in its place. Scans that are not exported yet are exported first. If a scan does not
+  fit, nothing is written and the task says which one; an option leaves such scans out instead.
+- "Save Panorama" saves the panorama as a JPEG or PNG picture, up to 12288 × 6144. Photo programs
+  that support it show the JPEG as a sphere to look around in.
+- The export window can store the panorama in the E57 file, for programs that show it with the
+  points.
+- The overview can be searched, filtered and sorted.
+- New scans appear by themselves while the scanner is connected, and the app connects again when a
+  scanner comes back.
+- Tasks that were not finished when the app was closed go on the next time it is started.
+- Finished tasks have a button to open the file they made.
+
+### Changed
+- Exports take about half the time.
+- The names of exports contain the scanner's serial number, for example
+  `blk360_1234567_seq014_scan964.e57`. Exports with the old names still count as exported.
+
+### Fixed
+- Scans of a second scanner were mixed up with those of the first when their numbers were the same:
+  the app kept the files of the first scanner and showed and exported those. Every scanner now has a
+  folder of its own in the library. Existing libraries are sorted into these folders at the first
+  start, and keep what was downloaded; earlier versions of the app do not find the moved files. The
+  same happened after resetting a scanner, which starts counting from 1 again; its new scans now
+  get another folder.
+- A scan that was downloaded while the scanner was still writing it stayed incomplete.
+
 ## [0.3.2] - 2027-01-02
 
 ### Changed

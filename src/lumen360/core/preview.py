@@ -36,7 +36,7 @@ class PreviewPaths:
 
 
 def paths(cache: str | Path, scan: Scan) -> PreviewPaths:
-    stem = f"{scan.serial or 'scanner'}_seq{scan.sequence:04d}_v{RENDER_VERSION}"
+    stem = f"{scan.scanner or 'scanner'}_seq{scan.sequence:04d}_v{RENDER_VERSION}"
     cache = Path(cache)
     return PreviewPaths(cache / f"{stem}.jpg", cache / f"{stem}_thumb.jpg")
 

@@ -88,12 +88,13 @@ class ScannerFiles:
     def download(self, names: list[str], dest: str | os.PathLike,
                  progress: Progress | None = None,
                  cancel: threading.Event | None = None,
-                 sizes: dict[str, int] | None = None) -> list[str]:
-        """Fetch ``names`` into ``dest``; files already there are skipped.  Returns the names
-        actually downloaded.  Raises :class:`Cancelled` when ``cancel`` is set."""
+                 sizes: dict[str, int] | None = None, replace: bool = False) -> list[str]:
+        """Fetch ``names`` into ``dest``; files already there are skipped, or fetched again with
+        ``replace``.  Returns the names actually downloaded.  Raises :class:`Cancelled` when
+        ``cancel`` is set."""
         dest = Path(dest)
         dest.mkdir(parents=True, exist_ok=True)
-        todo = [n for n in names if not (dest / n).exists()]
+        todo = [n for n in names if replace or not (dest / n).exists()]
         if not todo:
             return []
         progress = progress or (lambda *a: None)
@@ -105,6 +106,8 @@ class ScannerFiles:
                 if cancel.is_set():
                     raise Cancelled()
                 part = dest / (name + ".part")
+                if replace:
+                    part.unlink(missing_ok=True)     # may be the start of an older version
                 if ftp is None:
                     self._curl_fetch(name, part, sizes.get(name), progress, cancel)
                 else:

@@ -25,7 +25,8 @@ class Job:
     title: str
     run: Callable[["Job"], object] = field(repr=False)
     kind: str = ""
-    sequence: int | None = None
+    scan: tuple[str, int] | None = None  # key of the scan it is about
+    spec: dict | None = None             # how to do it again after a restart, see tasks.py
     id: int = 0
     state: str = QUEUED
     progress: float | None = None        # 0..1, or None when it cannot be measured

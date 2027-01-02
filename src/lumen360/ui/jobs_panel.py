@@ -1,7 +1,9 @@
 """The work queue: what is running, what is waiting, what failed."""
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from pathlib import Path
+
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QHBoxLayout, QHeaderView, QProgressBar, QPushButton, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget)
@@ -9,7 +11,15 @@ from PySide6.QtWidgets import (QHBoxLayout, QHeaderView, QProgressBar, QPushButt
 from ..core import jobs as J
 
 
+def written_file(job: J.Job) -> str:
+    """The file a finished task has made, if it has made one that is still there."""
+    files = job.result if job.state == J.DONE and isinstance(job.result, list) else []
+    return next((str(f) for f in files if Path(f).exists()), "")
+
+
 class JobsPanel(QWidget):
+    open_requested = Signal(str)           # a file that a task has written
+
     def __init__(self, queue: J.JobQueue, parent=None):
         super().__init__(parent)
         self.queue = queue
@@ -54,7 +64,7 @@ class JobsPanel(QWidget):
             self.table.setCellWidget(row, 1, bar)
             self.table.setItem(row, 2, QTableWidgetItem())
             cancel = QPushButton("Cancel")
-            cancel.clicked.connect(lambda _=False, j=job: self.queue.cancel(j))
+            cancel.clicked.connect(lambda _=False, j=job: self._pressed(j))
             self.table.setCellWidget(row, 3, cancel)
             self.table.scrollToBottom()
         bar: QProgressBar = self.table.cellWidget(row, 1)
@@ -79,4 +89,12 @@ class JobsPanel(QWidget):
                 self.table.resizeRowToContents(row)         # show all of it
         button = self.table.cellWidget(row, 3)
         if button is not None:
-            button.setEnabled(job.active)
+            made = written_file(job)
+            button.setText("Open" if made else "Cancel")
+            button.setEnabled(job.active or bool(made))
+
+    def _pressed(self, job: J.Job) -> None:
+        if job.active:
+            self.queue.cancel(job)
+        elif written_file(job):
+            self.open_requested.emit(written_file(job))
