@@ -1,10 +1,8 @@
-"""Panorama previews from a sequence's photos, without downloading or decoding the scan.
+"""Panorama previews from a sequence's photos, also before the scan is downloaded.
 
-Every exposure of each camera position is used: blk360tool merges an HDR bracket, so lamps and
-windows keep their colour where the middle exposure is blown out.  The photos are
-projected with the scanner's own camera calibration onto a sphere around the scanner, using
-blk360tool's photo projection with the sphere standing in for the scan.  Nearby objects show
-parallax seams, because their real distance is not known here.
+blk360tool makes the picture (``sequence.panorama``): it merges the exposures, finishes the colours
+as in an export and levels the result.  Once the scan is in the library too, the photos are joined
+at the distances it measured; before that, near objects can look doubled.
 """
 from __future__ import annotations
 
@@ -16,12 +14,11 @@ from pathlib import Path
 
 import numpy as np
 
-from .library import IMU, Entry, Library, Scan, entry_proto, sequence_proto
+from .library import IMU, SCAN, Entry, Library, Scan, entry_proto, sequence_proto
 
-SPHERE_RADIUS = 10.0        # metres; far enough that the cameras' offsets hardly matter
 WIDTH = 2048
 THUMB_WIDTH = 512
-RENDER_VERSION = 3          # bump when previews should be rendered again (part of the file name)
+RENDER_VERSION = 4          # bump when previews should be rendered again (part of the file name)
 
 
 class NoPreview(RuntimeError):
@@ -54,29 +51,6 @@ def needed_files(scan: Scan) -> list[str]:
     return [e.bin for e in choose_photos(scan)]
 
 
-def sphere(width: int, rotation: np.ndarray | None = None) -> np.ndarray:
-    """Points of an equirectangular grid (height = width / 2) in the scanner's frame.  Columns
-    run clockwise seen from above, so the picture is not mirrored when viewed from inside."""
-    height = width // 2
-    azimuth = -2 * np.pi * (np.arange(width) + 0.5) / width
-    elevation = np.pi / 2 - np.pi * (np.arange(height) + 0.5) / height
-    ce = np.cos(elevation)[:, None]
-    xyz = np.stack([ce * np.cos(azimuth)[None, :], ce * np.sin(azimuth)[None, :],
-                    np.repeat(np.sin(elevation)[:, None], width, 1)], -1).reshape(-1, 3)
-    if rotation is not None:
-        xyz = xyz @ rotation               # rows are level-frame directions: R^T applied
-    return xyz * SPHERE_RADIUS
-
-
-def _level_matrix(folder: Path, sequence: int) -> np.ndarray | None:
-    """Rotation scanner frame -> gravity-levelled frame, from the IMU entry's reported tilt."""
-    from blk360tool import sequence as seq
-    try:
-        return seq.level_rotation(str(folder), sequence)
-    except (OSError, ValueError, IndexError):
-        return None
-
-
 def render(library: Library, scan: Scan, width: int = WIDTH, level: bool = True,
            log=None) -> np.ndarray:
     """The panorama as an (H, W, 3) uint8 array.  Uncovered directions are black."""
@@ -89,31 +63,32 @@ def render(library: Library, scan: Scan, width: int = WIDTH, level: bool = True,
         raise NoPreview(f"scan {scan.sequence}: no camera calibration")
     staging = Path(tempfile.mkdtemp(prefix="lumen360-preview."))
     try:
-        # A folder holding only the chosen photos (and the IMU entry, for levelling) looks
-        # like a complete, smaller sequence.
+        # A folder holding only the chosen photos, the IMU entry (for levelling) and the scan, if
+        # it is there, looks like a complete, smaller sequence.
         names = [calibration.name]
         for photo in photos:
             names += [photo.bin, entry_proto(photo.number)]
         names += [entry_proto(e.number) for e in scan.of_type(IMU)
                   if library.path(entry_proto(e.number)).exists()]
+        for entry in scan.of_type(SCAN):
+            if library.path(entry.bin).exists():
+                names += [entry_proto(entry.number), entry.bin]
         for name in names:
             source = library.path(name).resolve()
             try:
                 os.symlink(source, staging / name)
             except OSError:                              # Windows without symlink rights
                 shutil.copyfile(source, staging / name)
-        points = sphere(width, _level_matrix(staging, scan.sequence) if level else None)
         try:
-            rgb, covered = seq.paint_points(str(staging), scan.sequence, points,
-                                            blend=True, auto_neutral=True, hdr=True)
+            image, covered = seq.panorama(str(staging), scan.sequence, width=width, level=level,
+                                          cache_dir=str(staging))
         except seq.SequenceError as err:
             raise NoPreview(str(err)) from err
         except Exception as err:                         # a damaged photo or calibration
             raise NoPreview(f"scan {scan.sequence}: {err}") from err
     finally:
         shutil.rmtree(staging, ignore_errors=True)
-    image = rgb.reshape(width // 2, width, 3).copy()
-    image[~covered.reshape(width // 2, width)] = 0
+    image[~covered] = 0
     return image
 
 

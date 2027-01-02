@@ -40,11 +40,11 @@ small metadata files are mirrored on connect; data files are fetched on request.
 setup name, serial, and a state (`on scanner`, `partly downloaded`, `downloaded`, `exported`,
 `not on scanner`). A folder or SD-card copy works the same way without a scanner.
 
-**Preview** — every photo of the sequence (all exposures of an HDR bracket, merged by blk360tool
-with `hdr=True`, as in exports) is staged in a
-temporary folder with the calibration and IMU entry, then `blk360tool.sequence.paint_points`
-colours a 2048×1024 equirectangular grid of directions on a 10 m sphere, levelled with
-`level_rotation`. JPEG + thumbnail are cached per serial + sequence.
+**Preview** — every photo of the sequence (all exposures of an HDR bracket) is staged in a
+temporary folder with the calibration, the IMU entry and, if it is downloaded, the scan; then
+`blk360tool.sequence.panorama` makes the finished 2048×1024 picture: merged exposures, colours as
+in exports, levelled, and joined at the scan's distances (10 m without the scan). JPEG + thumbnail
+are cached per serial + sequence.
 
 **Export** — `blk360tool.sequence.convert_sequence` + `write_e57` in a spawned process (UI stays
 responsive, memory is freed on exit, cancel = terminate). One decode serves the colour and the

@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.2] - 2027-01-02
+
+### Changed
+- Previews of downloaded scans place the photos at the distances the scanner measured, so near
+  objects are no longer doubled. They take about 15 seconds longer to make.
+  Press Preview again after downloading a scan to get this picture.
+- blk360tool now makes the whole preview picture (0.4.0). Previews made by earlier versions are
+  not shown any more; press Preview to make them again.
+
 ## [0.3.1] - 2027-01-02
 
 ### Added

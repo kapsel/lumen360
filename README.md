@@ -18,8 +18,9 @@ are very welcome. See [docs/STATUS.md](docs/STATUS.md).
 - **Finds the scanner** on its Ethernet (`192.168.20.90`) or Wi-Fi (`192.168.10.90`) address, or a
   fixed address set in Settings.
 - **Scan overview** with panorama thumbnails, date, size, photos (HDR or not) and thermal frames.
-- **Panorama previews** rendered from one photo per camera position and levelled with the
-  scanner's tilt sensor, without downloading the point data (about 45 MB per scan).
+- **Panorama previews** rendered from all photos of a scan and levelled with the scanner's tilt
+  sensor, without downloading the point data. Once that is downloaded, a new preview also places
+  the photos at the measured distances, so near objects are not doubled.
 - **Downloads** that resume after interruptions, with progress and cancel.
 - **E57 export** coloured from the photos (blended across photos or best photo, optional
   colour-cast correction), plus an optional thermal-coloured copy and a maximum range. Warns when

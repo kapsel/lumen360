@@ -56,7 +56,7 @@ def _converter():
         assert planes.shape == (4, 16, 16) and abs(int(planes.max()) - 1000) <= 2
     finally:
         os.unlink(f.name)
-    assert sequence.level_rotation is not None
+    assert sequence.panorama is not None
 
 
 def _export_process():

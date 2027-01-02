@@ -15,15 +15,6 @@ slow = pytest.mark.skipif(not os.environ.get("LUMEN360_SLOW"),
                           reason="set LUMEN360_SLOW=1 to run full conversions")
 
 
-def test_sphere_directions():
-    points = preview.sphere(8)
-    assert points.shape == (32, 3)
-    assert np.allclose(np.linalg.norm(points, axis=1), preview.SPHERE_RADIUS)
-    assert points[0, 2] > 0 > points[-1, 2]                    # top row looks up
-    # columns run clockwise seen from above: y decreases first
-    assert points[2 * 8, 1] < 0 < points[2 * 8, 0]
-
-
 def test_preview_uses_every_exposure(raw_dir):
     library = Library(raw_dir)
     hdr, single = library.scan(1), library.scan(14)
@@ -51,6 +42,30 @@ def test_preview_from_only_the_needed_files(raw_dir, tmp_path):
     assert 0.7 < covered.mean() < 0.95                         # all but the floor under the scanner
     assert covered[:200].mean() > 0.97 and covered[-20:].mean() < 0.1
     assert Image.open(out.thumbnail).size == (preview.THUMB_WIDTH, preview.THUMB_WIDTH // 2)
+
+
+def test_preview_uses_the_scan_once_it_is_downloaded(raw_dir, tmp_path, monkeypatch):
+    from blk360tool import sequence
+    scan = Library(raw_dir).scan(14)
+    root = tmp_path / "lib"
+    root.mkdir()
+    for name in ([lib.sequence_proto(14)] + [lib.entry_proto(e.number) for e in scan.entries]
+                 + preview.needed_files(scan)):
+        os.symlink(raw_dir / name, root / name)
+    reports, render = [], sequence.panorama
+
+    def spy(*args, **kwargs):
+        reports.append({})
+        return render(*args, info=reports[-1], **kwargs)
+    monkeypatch.setattr(sequence, "panorama", spy)
+    library = Library(root)
+    before = preview.render(library, library.scan(14), width=256)
+    for entry in scan.scans:
+        os.symlink(raw_dir / entry.bin, root / entry.bin)
+    after = preview.render(library, library.scan(14), width=256)
+    assert [r["scan_distances"] for r in reports] == [False, True]
+    assert all(r["hdr"] and r["rotated"] for r in reports)
+    assert before.shape == after.shape and not np.array_equal(before, after)
 
 
 def test_preview_without_photos(raw_dir, tmp_path):
