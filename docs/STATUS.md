@@ -36,7 +36,7 @@ Previews and downloads of full scans over the scanner's own FTP server.
 - The `size` recorded in a photo's metadata is its unpacked size (about 10 MB), not its file size
   (about 1.5 MB); IMU entries record 0. Download sizes therefore come from the FTP server.
 - A preview takes about 7 s to render once the 28 photos are local.
-- A full colour + thermal export of one scan takes about 40 s on this machine; most of it is
-  `blk360tool`'s pure-Python scan decoder and the photo projection.
+- A full colour export of one scan takes about 55 s on this machine; most of it is `blk360tool`'s
+  pure-Python scan decoder, the smoothing of distances and the photo projection.
 - The scan index shows what `blk360tool` reads from the metadata files: date, scan lines, size,
   photos (HDR or not), thermal frames, the scanner's setup name and serial number.

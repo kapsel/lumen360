@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.0] - 2027-01-02
 
 ### Fixed
 - Scans of some scanners were exported cone-shaped, with distances several centimetres wrong.
@@ -23,6 +23,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 - The export log warns when a scanner no longer matches its own calibration.
+
+### Known issues
+- When that warning appears, points can be several centimetres off. Lumen360 does not correct this
+  yet; blk360tool can, with `convert --correct-alignment`.
 
 ## [0.2.3] - 2026-12-30
 
@@ -91,6 +95,7 @@ First public release.
 - 3D viewer for any E57 file (multiple scans with poses, colour / intensity / height, walk mode),
   each window in its own process.
 
+[0.3.0]: https://github.com/kapsel/lumen360/releases/tag/v0.3.0
 [0.2.3]: https://github.com/kapsel/lumen360/releases/tag/v0.2.3
 [0.2.2]: https://github.com/kapsel/lumen360/releases/tag/v0.2.2
 [0.2.1]: https://github.com/kapsel/lumen360/releases/tag/v0.2.1

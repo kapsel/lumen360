@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "lumen360"
-version = "0.2.3"
+version = "0.3.0"
 description = "Desktop app for the BLK360 G1 laser scanner: browse, preview, download and export scans as E57"
 readme = "README.md"
 license = "MIT"
